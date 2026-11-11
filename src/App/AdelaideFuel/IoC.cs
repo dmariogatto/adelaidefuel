@@ -1,5 +1,4 @@
 ﻿using AdelaideFuel.Api;
-using AdelaideFuel.Essentials;
 using AdelaideFuel.Services;
 using AdelaideFuel.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
@@ -99,7 +98,7 @@ namespace AdelaideFuel
             services.AddSingleton<IMap>(_ => Map.Default);
             services.AddSingleton<IMediaPicker>(_ => MediaPicker.Default);
             services.AddSingleton<IOrientationSensor>(_ => OrientationSensor.Default);
-            services.AddSingleton<IPermissions>(_ => new PermissionsImplementation());
+            services.AddSingleton<IPermissions>(_ => Permissions.Current);
             services.AddSingleton<IPhoneDialer>(_ => PhoneDialer.Default);
             services.AddSingleton<IPreferences>(_ => Preferences.Default);
             services.AddSingleton<IScreenshot>(_ => Screenshot.Default);

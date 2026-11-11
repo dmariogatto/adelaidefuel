@@ -1,5 +1,4 @@
 ﻿using AdelaideFuel.Api;
-using AdelaideFuel.Essentials;
 using AdelaideFuel.Models;
 using AdelaideFuel.Shared;
 using AdelaideFuel.Storage;

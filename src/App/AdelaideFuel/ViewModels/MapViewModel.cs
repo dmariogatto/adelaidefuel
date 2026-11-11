@@ -1,5 +1,4 @@
-﻿using AdelaideFuel.Essentials;
-using AdelaideFuel.Localisation;
+﻿using AdelaideFuel.Localisation;
 using AdelaideFuel.Models;
 using AdelaideFuel.Services;
 using AdelaideFuel.Shared;

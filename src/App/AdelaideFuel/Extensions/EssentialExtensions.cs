@@ -1,5 +1,4 @@
-﻿using AdelaideFuel.Essentials;
-using AdelaideFuel.Localisation;
+﻿using AdelaideFuel.Localisation;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.ApplicationModel.Communication;
 using Microsoft.Maui.Devices;
