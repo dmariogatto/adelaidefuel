@@ -105,7 +105,7 @@ namespace AdelaideFuel.Services
                 {
                     validated = await _retryPolicy.ExecuteAsync(
                         async (ct) => await _iapVerifyApi.GoogleAsync(receipt, ct).ConfigureAwait(false),
-                        CancellationToken.None).ConfigureAwait(false);
+                         CancellationToken.None).ConfigureAwait(false);
                 }
             }
             catch (Exception ex)
