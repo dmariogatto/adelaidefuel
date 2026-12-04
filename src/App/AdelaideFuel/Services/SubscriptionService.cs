@@ -51,25 +51,6 @@ namespace AdelaideFuel.Services
             _inAppBilling = inAppBilling;
             _iapVerifyService = iapVerifyService;
             _iapCache = storeFactory.GetCacheStore<InAppBillingProduct>();
-
-            const string oldExpiryKey = "ExpiryDateUtcAsync";
-            const string oldBannerAdsKey = "BannerAdsAsync";
-
-            var oldExpiryDateUtc = GetValueAsync(oldExpiryKey).Result;
-            var oldBannerAds = GetValueAsync(oldBannerAdsKey).Result;
-
-            if (!string.IsNullOrEmpty(oldExpiryDateUtc) && long.TryParse(oldExpiryDateUtc, out var ticks))
-            {
-                if (ticks > 0)
-                    SetDateTimeAsync(new DateTime(ticks, DateTimeKind.Utc), nameof(SubscriptionExpiryDateUtc)).Wait();
-                RemoveValue(oldExpiryKey);
-            }
-
-            if (!string.IsNullOrEmpty(oldBannerAds) && bool.TryParse(oldBannerAds, out var bannerAds))
-            {
-                SetBoolAsync(bannerAds, nameof(AdsEnabled)).Wait();
-                RemoveValue(oldBannerAdsKey);
-            }
         }
 
         public bool HasValidSubscription
