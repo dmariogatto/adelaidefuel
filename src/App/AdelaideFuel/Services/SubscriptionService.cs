@@ -1,7 +1,6 @@
 ﻿using AdelaideFuel.Models;
 using AdelaideFuel.Storage;
 using Microsoft.Maui.Devices;
-using Microsoft.Maui.Networking;
 using Microsoft.Maui.Storage;
 using Plugin.InAppBilling;
 using System;
@@ -15,25 +14,24 @@ namespace AdelaideFuel.Services
 {
     public class SubscriptionService : BaseService, ISubscriptionService
     {
+        private readonly SemaphoreSlim _iapSemaphore = new SemaphoreSlim(1, 1);
+
         private readonly string _productId;
 
         private readonly IAppClock _clock;
 
         private readonly IDeviceInfo _deviceInfo;
-        private readonly IConnectivity _connectivity;
         private readonly ISecureStorage _secureStorage;
         private readonly IPreferences _preferences;
 
         private readonly IInAppBilling _inAppBilling;
         private readonly IIapVerifyService _iapVerifyService;
 
-        private ICacheStore<InAppBillingProduct> _iapCache;
-        private SemaphoreSlim _iapSemaphore = new SemaphoreSlim(1, 1);
+        private readonly ICacheStore<InAppBillingProduct> _iapCache;
 
         public SubscriptionService(
             IAppClock clock,
             IDeviceInfo deviceInfo,
-            IConnectivity connectivity,
             ISecureStorage secureStorage,
             IPreferences preferences,
             IInAppBilling inAppBilling,
@@ -47,13 +45,31 @@ namespace AdelaideFuel.Services
             _clock = clock;
 
             _deviceInfo = deviceInfo;
-            _connectivity = connectivity;
             _secureStorage = secureStorage;
             _preferences = preferences;
 
             _inAppBilling = inAppBilling;
             _iapVerifyService = iapVerifyService;
             _iapCache = storeFactory.GetCacheStore<InAppBillingProduct>();
+
+            const string oldExpiryKey = "ExpiryDateUtcAsync";
+            const string oldBannerAdsKey = "BannerAdsAsync";
+
+            var oldExpiryDateUtc = GetValueAsync(oldExpiryKey).Result;
+            var oldBannerAds = GetValueAsync(oldBannerAdsKey).Result;
+
+            if (!string.IsNullOrEmpty(oldExpiryDateUtc) && long.TryParse(oldExpiryDateUtc, out var ticks))
+            {
+                if (ticks > 0)
+                    SetDateTimeAsync(new DateTime(ticks, DateTimeKind.Utc), nameof(SubscriptionExpiryDateUtc)).Wait();
+                RemoveValue(oldExpiryKey);
+            }
+
+            if (!string.IsNullOrEmpty(oldBannerAds) && bool.TryParse(oldBannerAds, out var bannerAds))
+            {
+                SetBoolAsync(bannerAds, nameof(AdsEnabled)).Wait();
+                RemoveValue(oldBannerAdsKey);
+            }
         }
 
         public bool HasValidSubscription
@@ -120,40 +136,44 @@ namespace AdelaideFuel.Services
 
         public async Task<bool> UpdateSubscriptionAsync()
         {
-            var updated = false;
-
             try
             {
                 var utcNow = _clock.UtcNow;
                 var expiryDate = SubscriptionExpiryDateUtc ?? DateTime.MinValue;
                 var lastRestoreDate = SubscriptionRestoreDateUtc ?? DateTime.MinValue;
-                var hasRestoredToday = _clock.ToLocal(lastRestoreDate).Date == _clock.Today;
 
-                if (expiryDate > DateTime.MinValue && !hasRestoredToday)
-                {
-                    // Lock out restores to once every couple weeks, or
-                    // when subscription has expired
-                    var canRestore =
-                        (utcNow - lastRestoreDate).TotalDays > 14 ||
-                        !HasValidSubscription;
+                if (expiryDate == DateTime.MinValue)
+                    return false;
 
-                    // Stop trying to restore once expiry and last restore are outside of grace period
-                    var longExpired =
-                        utcNow >= expiryDate &&
-                        (utcNow - expiryDate).TotalDays > SubscriptionGraceDays &&
-                        lastRestoreDate > expiryDate &&
-                        (lastRestoreDate - expiryDate).TotalDays > SubscriptionGraceDays;
+                var hasRestoredToday =
+                    lastRestoreDate != DateTime.MinValue &&
+                    _clock.ToLocal(lastRestoreDate).Date == _clock.Today;
 
-                    if (canRestore && !longExpired)
-                        updated = (await RestoreAsync().ConfigureAwait(false)) is not null;
-                }
+                if (hasRestoredToday)
+                    return false;
+
+                // Don't restore subscriptions that expired beyond their grace period.
+                var longExpired =
+                    utcNow > expiryDate.AddDays(SubscriptionGraceDays);
+
+                if (longExpired)
+                    return false;
+
+                // Restore every 14 days, or immediately if subscription is no longer valid.
+                var canRestore =
+                    (utcNow - lastRestoreDate).TotalDays > 14 ||
+                    !HasValidSubscription;
+
+                if (!canRestore)
+                    return false;
+
+                return (await RestoreAsync().ConfigureAwait(false)) is not null;
             }
             catch (Exception ex)
             {
                 Logger.Error(ex);
+                return false;
             }
-
-            return updated;
         }
 
         public async Task<InAppBillingProduct> GetProductAsync()
@@ -188,7 +208,7 @@ namespace AdelaideFuel.Services
                 finally
                 {
                     if (connected)
-                        await DisconnectIapAsync();
+                        await DisconnectIapAsync().ConfigureAwait(false);
                     _iapSemaphore.Release();
                 }
             }
@@ -210,34 +230,34 @@ namespace AdelaideFuel.Services
                 Logger.Error(ex);
             }
 
-            if (validatedReceipt is null || validatedReceipt.IsExpired)
+            if (validatedReceipt is not null && !validatedReceipt.IsExpired)
+                return validatedReceipt;
+
+            await _iapSemaphore.WaitAsync().ConfigureAwait(false);
+
+            var connected = await ConnectIapAsync().ConfigureAwait(false);
+
+            try
             {
-                await _iapSemaphore.WaitAsync().ConfigureAwait(false);
-
-                var connected = await ConnectIapAsync().ConfigureAwait(false);
-
-                try
+                if (connected)
                 {
-                    if (connected)
+                    var purchase = await _inAppBilling.PurchaseAsync(_productId, ItemType.Subscription).ConfigureAwait(false);
+                    if (purchase is not null)
                     {
-                        var purchase = await _inAppBilling.PurchaseAsync(_productId, ItemType.Subscription).ConfigureAwait(false);
-                        if (purchase is not null)
-                        {
-                            await ValidatePurchaseAsync(purchase).ConfigureAwait(false);
-                        }
+                        validatedReceipt = await ValidatePurchaseAsync(purchase).ConfigureAwait(false);
                     }
                 }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine(ex);
-                    throw;
-                }
-                finally
-                {
-                    if (connected)
-                        await DisconnectIapAsync();
-                    _iapSemaphore.Release();
-                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(ex);
+                throw;
+            }
+            finally
+            {
+                if (connected)
+                    await DisconnectIapAsync().ConfigureAwait(false);
+                _iapSemaphore.Release();
             }
 
             return validatedReceipt;
@@ -256,10 +276,10 @@ namespace AdelaideFuel.Services
                 if (connected)
                 {
                     var purchases = await _inAppBilling.GetPurchasesAsync(ItemType.Subscription).ConfigureAwait(false);
-                    var purchase = purchases?.OrderByDescending(p => p.TransactionDateUtc)?.FirstOrDefault(p => p.ProductId == _productId);
+                    var purchase = purchases?.OrderByDescending(p => p.TransactionDateUtc).FirstOrDefault(p => p.ProductId == _productId);
                     if (purchase is not null)
                     {
-                        await ValidatePurchaseAsync(purchase).ConfigureAwait(false);
+                        validatedReceipt = await ValidatePurchaseAsync(purchase).ConfigureAwait(false);
                     }
 
                     SubscriptionRestoreDateUtc = _clock.UtcNow;
@@ -273,7 +293,7 @@ namespace AdelaideFuel.Services
             finally
             {
                 if (connected)
-                    await DisconnectIapAsync();
+                    await DisconnectIapAsync().ConfigureAwait(false);
                 _iapSemaphore.Release();
             }
 
@@ -292,24 +312,23 @@ namespace AdelaideFuel.Services
             }
         }
 
-        private async Task<bool> ValidatePurchaseAsync(InAppBillingPurchase purchase)
+        private async Task<IapValidatedReceipt> ValidatePurchaseAsync(InAppBillingPurchase purchase)
         {
-            if (purchase is not null)
-            {
-                await AckPurchaseAsync(purchase).ConfigureAwait(false);
+            if (purchase is null || purchase.State != PurchaseState.Purchased)
+                return null;
 
-                var validatedReceipt = await _iapVerifyService.ValidateReceiptAsync(purchase).ConfigureAwait(false);
-                if (validatedReceipt is not null)
-                {
-                    SetIntAsync(validatedReceipt.GraceDays, nameof(SubscriptionGraceDays)).Wait();
-                    SubscriptionExpiryDateUtc = validatedReceipt.ExpiryUtc;
-                    SubscriptionSuspended = validatedReceipt.IsSuspended;
+            await AckPurchaseAsync(purchase).ConfigureAwait(false);
 
-                    return true;
-                }
-            }
+            var validatedReceipt = await _iapVerifyService.ValidateReceiptAsync(purchase).ConfigureAwait(false);
 
-            return false;
+            if (validatedReceipt is null)
+                return null;
+
+            SetIntAsync(validatedReceipt.GraceDays, nameof(SubscriptionGraceDays)).Wait();
+            SubscriptionExpiryDateUtc = validatedReceipt.ExpiryUtc;
+            SubscriptionSuspended = validatedReceipt.IsSuspended;
+
+            return validatedReceipt;
         }
 
         private async Task<bool> ConnectIapAsync()
@@ -359,7 +378,7 @@ namespace AdelaideFuel.Services
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine(ex);
+                Logger.Error(ex);
             }
 
             return success;
