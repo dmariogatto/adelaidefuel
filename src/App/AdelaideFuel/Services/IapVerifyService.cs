@@ -7,6 +7,7 @@ using Polly;
 using Polly.Retry;
 using System;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace AdelaideFuel.Services
@@ -16,7 +17,6 @@ namespace AdelaideFuel.Services
         private readonly IDeviceInfo _deviceInfo;
         private readonly IAppInfo _appInfo;
 
-        private readonly IInAppBilling _inAppBilling;
         private readonly IIapVerifyApi _iapVerifyApi;
 
         private readonly AsyncRetryPolicy _retryPolicy;
@@ -24,7 +24,6 @@ namespace AdelaideFuel.Services
         public IapVerifyService(
             IDeviceInfo deviceInfo,
             IAppInfo appInfo,
-            IInAppBilling inAppBilling,
             IIapVerifyApi iapVerifyApi,
             ICacheService cacheService,
             IRetryPolicyFactory retryPolicyFactory,
@@ -33,7 +32,6 @@ namespace AdelaideFuel.Services
             _deviceInfo = deviceInfo;
             _appInfo = appInfo;
 
-            _inAppBilling = inAppBilling;
             _iapVerifyApi = iapVerifyApi;
 
             _retryPolicy =
@@ -52,7 +50,7 @@ namespace AdelaideFuel.Services
             var purchaseToken = string.Empty;
 
             if (_deviceInfo.Platform == DevicePlatform.iOS)
-                purchaseToken = _inAppBilling.ReceiptData;
+                purchaseToken = signedData;
             else if (_deviceInfo.Platform == DevicePlatform.Android)
                 purchaseToken = JsonSerializer
                     .Deserialize<JsonElement>(signedData)
@@ -70,7 +68,7 @@ namespace AdelaideFuel.Services
             var purchaseToken = string.Empty;
 
             if (_deviceInfo.Platform == DevicePlatform.iOS)
-                purchaseToken = _inAppBilling.ReceiptData;
+                purchaseToken = purchase.PurchaseToken;
             else if (_deviceInfo.Platform == DevicePlatform.Android)
                 purchaseToken = purchase.PurchaseToken;
             else
@@ -101,13 +99,13 @@ namespace AdelaideFuel.Services
                 {
                     validated = await _retryPolicy.ExecuteAsync(
                         async (ct) => await _iapVerifyApi.AppleAsync(receipt, ct).ConfigureAwait(false),
-                        default).ConfigureAwait(false);
+                         CancellationToken.None).ConfigureAwait(false);
                 }
                 else if (_deviceInfo.Platform == DevicePlatform.Android)
                 {
                     validated = await _retryPolicy.ExecuteAsync(
                         async (ct) => await _iapVerifyApi.GoogleAsync(receipt, ct).ConfigureAwait(false),
-                        default).ConfigureAwait(false);
+                         CancellationToken.None).ConfigureAwait(false);
                 }
             }
             catch (Exception ex)
