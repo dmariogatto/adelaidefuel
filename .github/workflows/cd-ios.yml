@@ -75,14 +75,14 @@ jobs:
       uses: actions/checkout@v7.0.1
 
     - name: Import Distribution Certificate
-      uses: Apple-Actions/import-codesign-certs@v7.0.0
+      uses: Apple-Actions/import-codesign-certs@v7.2.0
       with: 
         p12-file-base64: ${{ secrets.p12-cert }}
         p12-password: ${{ secrets.p12-cert-password }}
 
     - name: Download Provisioning Profiles
       id: provisioning_app
-      uses: Apple-Actions/download-provisioning-profiles@v6.1.0
+      uses: Apple-Actions/download-provisioning-profiles@v7.1.0
       with: 
         bundle-id: ${{ inputs.package-name }}
         profile-type: 'IOS_APP_STORE'
@@ -116,7 +116,7 @@ jobs:
         '${{ secrets.settings-json }}'
 
     - name: Setup .NET Core SDK
-      uses: actions/setup-dotnet@v5.1.0
+      uses: actions/setup-dotnet@v6.1.0
       with:
         dotnet-version: ${{ inputs.dotnet-version }}
 
@@ -138,7 +138,7 @@ jobs:
         SENTRY_AUTH_TOKEN: ${{ secrets.sentry-auth-token }}
 
     - name: Upload to TestFlight
-      uses: Apple-Actions/upload-testflight-build@v5.2.1
+      uses: Apple-Actions/upload-testflight-build@v5.9.0
       with:
         app-path: ${{ github.workspace }}/${{ inputs.project-folder }}/bin/${{ inputs.build-config }}/${{ inputs.dotnet-version-target }}-ios/ios-arm64/publish/${{ inputs.project-name }}.Maui.ipa
         issuer-id: ${{ secrets.appstore-issuer }}
