@@ -13,12 +13,12 @@ namespace AdelaideFuel.Api
 
         public Task<IapValidatedReceipt> AppleAsync(IapReceipt receipt, CancellationToken cancellationToken)
         {
-            return PostAsync<IapReceipt, IapValidatedReceipt>("Apple", receipt, cancellationToken);
+            return PostAsync<IapReceipt, IapValidatedReceipt>("v2/Apple", receipt, cancellationToken);
         }
 
         public Task<IapValidatedReceipt> GoogleAsync(IapReceipt receipt, CancellationToken cancellationToken)
         {
-            return PostAsync<IapReceipt, IapValidatedReceipt>("Google", receipt, cancellationToken);
+            return PostAsync<IapReceipt, IapValidatedReceipt>("v1/Google", receipt, cancellationToken);
         }
     }
 }
