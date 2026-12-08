@@ -79,7 +79,6 @@
         <PackageReference Include="Cats.Maui.AdMob" Version="3.0.0-beta1" />
         <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
         <PackageReference Include="Microsoft.NET.ILLink.Tasks" Version="11.0.1" />
-        <PackageReference Include="Sharpnado.CollectionView.Maui" Version="3.1.2" />
     </ItemGroup>
 
     <ItemGroup Condition="$(TargetFramework.Contains('-ios'))">

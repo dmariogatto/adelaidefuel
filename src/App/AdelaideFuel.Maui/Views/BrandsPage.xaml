@@ -5,7 +5,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:controls="clr-namespace:AdelaideFuel.Maui.Controls"
     xmlns:local="clr-namespace:AdelaideFuel.Maui"
-    xmlns:sho="http://sharpnado.com"
     xmlns:styles="clr-namespace:AdelaideFuel.Maui.Styles"
     xmlns:viewModels="clr-namespace:AdelaideFuel.ViewModels;assembly=AdelaideFuel"
     xmlns:views="clr-namespace:AdelaideFuel.Maui.Views"
@@ -21,16 +20,12 @@
 
     <ContentPage.Content>
         <Grid>
-            <sho:HorizontalListView
-                BackgroundColor="{DynamicResource {x:Static styles:Keys.PageBackgroundColor}}"
-                CollectionLayout="Vertical"
-                EnableDragAndDrop="True"
+            <CollectionView
+                CanReorderItems="True"
                 IsVisible="{Binding HasError, Converter={StaticResource InverseBoolConverter}}"
-                ItemHeight="{x:Static views:UserEntityDataTemplateSelector.BrandHeight}"
-                ItemSpacing="0"
+                ItemSizingStrategy="MeasureFirstItem"
                 ItemTemplate="{StaticResource userEntityDataTemplateSelector}"
-                ItemsSource="{Binding Entities, Mode=OneWay}"
-                TapCommand="{Binding EntityTappedCommand, Mode=OneTime}" />
+                ItemsSource="{Binding Entities, Mode=OneWay}" />
 
             <VerticalStackLayout
                 HorizontalOptions="Fill"

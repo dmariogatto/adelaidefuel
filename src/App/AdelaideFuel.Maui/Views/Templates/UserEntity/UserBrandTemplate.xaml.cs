@@ -1,12 +1,9 @@
-﻿using Sharpnado.CollectionView;
+﻿namespace AdelaideFuel.Maui.Views;
 
-namespace AdelaideFuel.Maui.Views
+public partial class UserBrandTemplate : ContentView
 {
-    public partial class UserBrandTemplate : DraggableViewCell
+    public UserBrandTemplate()
     {
-        public UserBrandTemplate()
-        {
-            InitializeComponent();
-        }
+        InitializeComponent();
     }
 }
