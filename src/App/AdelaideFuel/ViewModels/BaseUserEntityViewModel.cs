@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace AdelaideFuel.ViewModels
@@ -69,9 +70,9 @@ namespace AdelaideFuel.ViewModels
                 {
                     Entities = typeof(T) switch
                     {
-                        var t when t == typeof(UserBrand) => await FuelService.GetUserBrandsAsync(default),
-                        var t when t == typeof(UserFuel) => await FuelService.GetUserFuelsAsync(default),
-                        var t when t == typeof(UserRadius) => await FuelService.GetUserRadiiAsync(default),
+                        var t when t == typeof(UserBrand) => await FuelService.GetUserBrandsAsync(CancellationToken.None),
+                        var t when t == typeof(UserFuel) => await FuelService.GetUserFuelsAsync(CancellationToken.None),
+                        var t when t == typeof(UserRadius) => await FuelService.GetUserRadiiAsync(CancellationToken.None),
                         _ => throw new InvalidOperationException($"Unsupported type {typeof(T).Name}")
                     };
                 };
@@ -80,7 +81,7 @@ namespace AdelaideFuel.ViewModels
 
                 if (!Entities.Any())
                 {
-                    await FuelService.SyncAllAsync(default);
+                    await FuelService.SyncAllAsync(CancellationToken.None);
                     await loadEntitiesAsync();
                 }
 
@@ -119,9 +120,9 @@ namespace AdelaideFuel.ViewModels
                         .ToList();
 
                     if (toSave.Count != 0)
-                        await FuelService.UpsertUserRadiiAsync(toSave, default);
+                        await FuelService.UpsertUserRadiiAsync(toSave, CancellationToken.None);
                     if (toRemove.Count != 0)
-                        await FuelService.RemoveUserRadiiAsync(toRemove, default);
+                        await FuelService.RemoveUserRadiiAsync(toRemove, CancellationToken.None);
                 }
                 else
                 {
@@ -133,10 +134,10 @@ namespace AdelaideFuel.ViewModels
                         switch (typeof(T))
                         {
                             case var t when t == typeof(UserBrand):
-                                await FuelService.UpsertUserBrandsAsync(toSave.OfType<UserBrand>().ToList(), default);
+                                await FuelService.UpsertUserBrandsAsync(toSave.OfType<UserBrand>().ToList(), CancellationToken.None);
                                 break;
                             case var t when t == typeof(UserFuel):
-                                await FuelService.UpsertUserFuelsAsync(toSave.OfType<UserFuel>().ToList(), default);
+                                await FuelService.UpsertUserFuelsAsync(toSave.OfType<UserFuel>().ToList(), CancellationToken.None);
                                 break;
                             default:
                                 throw new InvalidOperationException($"Unsupported type {typeof(T).Name}");

@@ -4,6 +4,7 @@ using AdelaideFuel.Services;
 using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace AdelaideFuel.ViewModels
@@ -44,9 +45,9 @@ namespace AdelaideFuel.ViewModels
 
                 if (confirm)
                 {
-                    var radii = await FuelService.GetUserRadiiAsync(default);
-                    await FuelService.RemoveUserRadiiAsync(radii, default);
-                    await FuelService.SyncRadiiAsync(default);
+                    var radii = await FuelService.GetUserRadiiAsync(CancellationToken.None);
+                    await FuelService.RemoveUserRadiiAsync(radii, CancellationToken.None);
+                    await FuelService.SyncRadiiAsync(CancellationToken.None);
 
                     await LoadEntitiesCommand.ExecuteAsync(null);
                 }

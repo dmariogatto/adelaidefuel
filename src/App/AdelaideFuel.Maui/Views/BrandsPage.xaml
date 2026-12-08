@@ -5,18 +5,14 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:controls="clr-namespace:AdelaideFuel.Maui.Controls"
     xmlns:local="clr-namespace:AdelaideFuel.Maui"
+    xmlns:models="clr-namespace:AdelaideFuel.Models;assembly=AdelaideFuel"
     xmlns:styles="clr-namespace:AdelaideFuel.Maui.Styles"
     xmlns:viewModels="clr-namespace:AdelaideFuel.ViewModels;assembly=AdelaideFuel"
     xmlns:views="clr-namespace:AdelaideFuel.Maui.Views"
+    x:Name="ThisPage"
     x:DataType="viewModels:BrandsViewModel"
     x:TypeArguments="viewModels:BrandsViewModel"
     BackgroundColor="{DynamicResource {x:Static styles:Keys.PageBackgroundColor}}">
-
-    <ContentPage.Resources>
-        <ResourceDictionary>
-            <views:UserEntityDataTemplateSelector x:Key="userEntityDataTemplateSelector" />
-        </ResourceDictionary>
-    </ContentPage.Resources>
 
     <ContentPage.Content>
         <Grid>
@@ -24,8 +20,50 @@
                 CanReorderItems="True"
                 IsVisible="{Binding HasError, Converter={StaticResource InverseBoolConverter}}"
                 ItemSizingStrategy="MeasureFirstItem"
-                ItemTemplate="{StaticResource userEntityDataTemplateSelector}"
-                ItemsSource="{Binding Entities, Mode=OneWay}" />
+                ItemsSource="{Binding Entities, Mode=OneWay}">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:UserBrand">
+                        <ContentView>
+                            <controls:ItemCard Padding="{StaticResource XSmallThickness}">
+                                <View.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding ViewModel.EntityTappedCommand, Source={x:Reference ThisPage}, Mode=OneTime, x:DataType=views:BrandsPage}" CommandParameter="{Binding ., Mode=OneTime}" />
+                                </View.GestureRecognizers>
+                                <View.Triggers>
+                                    <DataTrigger
+                                        Binding="{Binding IsActive}"
+                                        TargetType="View"
+                                        Value="false">
+                                        <Setter Property="Opacity" Value="{StaticResource UnselectedOpacity}" />
+                                    </DataTrigger>
+                                </View.Triggers>
+                                <Grid ColumnDefinitions="36,48,*,48" ColumnSpacing="{StaticResource DefaultSpacing}">
+                                    <CheckBox IsChecked="{Binding IsActive}" />
+
+                                    <controls:BrandIconView
+                                        Grid.Column="1"
+                                        BrandId="{Binding Id}"
+                                        Size="40" />
+
+                                    <Label
+                                        Grid.Column="2"
+                                        HorizontalTextAlignment="Start"
+                                        Style="{DynamicResource LabelTitleStyle}"
+                                        Text="{Binding Name, Mode=OneTime}"
+                                        VerticalTextAlignment="Center" />
+
+                                    <controls:TintImage
+                                        Grid.Column="3"
+                                        HeightRequest="40"
+                                        HorizontalOptions="Center"
+                                        Source="{StaticResource DragIndicatorImg}"
+                                        TintColor="{DynamicResource PrimaryAccentColor}"
+                                        VerticalOptions="Center" />
+                                </Grid>
+                            </controls:ItemCard>
+                        </ContentView>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
 
             <VerticalStackLayout
                 HorizontalOptions="Fill"

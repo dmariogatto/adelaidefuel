@@ -5,18 +5,14 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:controls="clr-namespace:AdelaideFuel.Maui.Controls"
     xmlns:local="clr-namespace:AdelaideFuel.Maui"
+    xmlns:models="clr-namespace:AdelaideFuel.Models;assembly=AdelaideFuel"
     xmlns:styles="clr-namespace:AdelaideFuel.Maui.Styles"
     xmlns:viewModels="clr-namespace:AdelaideFuel.ViewModels;assembly=AdelaideFuel"
     xmlns:views="clr-namespace:AdelaideFuel.Maui.Views"
+    x:Name="ThisPage"
     x:DataType="viewModels:RadiiViewModel"
     x:TypeArguments="viewModels:RadiiViewModel"
     BackgroundColor="{DynamicResource {x:Static styles:Keys.PageBackgroundColor}}">
-
-    <ContentPage.Resources>
-        <ResourceDictionary>
-            <views:UserEntityDataTemplateSelector x:Key="userEntityDataTemplateSelector" />
-        </ResourceDictionary>
-    </ContentPage.Resources>
 
     <ContentPage.ToolbarItems>
         <ToolbarItem Command="{Binding ResetRadiiCommand}" Text="{local:Translate Reset}" />
@@ -25,10 +21,57 @@
 
     <ContentPage.Content>
         <Grid>
-            <CollectionView
-                ItemSizingStrategy="MeasureFirstItem"
-                ItemTemplate="{StaticResource userEntityDataTemplateSelector}"
-                ItemsSource="{Binding Entities, Mode=OneWay}" />
+            <CollectionView ItemSizingStrategy="MeasureFirstItem" ItemsSource="{Binding Entities, Mode=OneWay}">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:UserRadius">
+                        <controls:ItemCard>
+                            <View.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding ViewModel.EntityTappedCommand, Source={x:Reference ThisPage}, Mode=OneTime, x:DataType=views:RadiiPage}" CommandParameter="{Binding ., Mode=OneTime}" />
+                            </View.GestureRecognizers>
+                            <View.Triggers>
+                                <DataTrigger
+                                    Binding="{Binding IsActive}"
+                                    TargetType="View"
+                                    Value="false">
+                                    <Setter Property="Opacity" Value="{StaticResource UnselectedOpacity}" />
+                                </DataTrigger>
+                            </View.Triggers>
+                            <Grid ColumnDefinitions="36,*,48" ColumnSpacing="{StaticResource DefaultSpacing}">
+
+                                <CheckBox IsChecked="{Binding IsActive}" />
+
+                                <Label
+                                    Grid.Column="1"
+                                    HorizontalTextAlignment="Start"
+                                    Style="{DynamicResource LabelTitleStyle}"
+                                    Text="{Binding Name, Mode=OneTime}"
+                                    VerticalTextAlignment="Center" />
+
+                                <ContentView Grid.Column="2">
+                                    <View.Triggers>
+                                        <DataTrigger
+                                            Binding="{Binding Id, Mode=OneTime}"
+                                            TargetType="View"
+                                            Value="{x:Static x:Int32.MaxValue}">
+                                            <Setter Property="IsVisible" Value="False" />
+                                        </DataTrigger>
+                                    </View.Triggers>
+                                    <View.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding EntityRemoveCommand, Mode=OneTime, Source={x:RelativeSource AncestorType={x:Type viewModels:RadiiViewModel}}, x:DataType=viewModels:RadiiViewModel}" CommandParameter="{Binding ., Mode=OneTime}" />
+                                    </View.GestureRecognizers>
+                                    <controls:TintImage
+                                        HeightRequest="28"
+                                        HorizontalOptions="Center"
+                                        Source="{StaticResource DeleteImg}"
+                                        TintColor="Red"
+                                        VerticalOptions="Center" />
+                                </ContentView>
+
+                            </Grid>
+                        </controls:ItemCard>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
 
             <controls:LoadingIndicator HorizontalOptions="Center" VerticalOptions="Start" />
         </Grid>
