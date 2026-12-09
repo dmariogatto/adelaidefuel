@@ -61,10 +61,6 @@
 
     <PropertyGroup Condition="'$(Configuration)' == 'Release' And $(TargetFramework.Contains('-android'))">
         <RuntimeIdentifiers>android-arm64;android-arm</RuntimeIdentifiers>
-        <!--<AndroidLinkTool>r8</AndroidLinkTool>
-        <AndroidTypeMapImplementation>trimmable</AndroidTypeMapImplementation>
-        <PublishTrimmed>true</PublishTrimmed>
-        <AndroidR8ObfuscationMode>private-members</AndroidR8ObfuscationMode>-->
     </PropertyGroup>
 
     <PropertyGroup Condition="'$(Configuration)' == 'Debug' And $(TargetFramework.Contains('-android'))">
