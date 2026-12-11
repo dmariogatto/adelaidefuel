@@ -1,5 +1,4 @@
-﻿using AdelaideFuel.Essentials;
-using AdelaideFuel.Maui.Dispatching;
+﻿using AdelaideFuel.Maui.Dispatching;
 using AdelaideFuel.ViewModels;
 
 namespace AdelaideFuel.Maui.Views

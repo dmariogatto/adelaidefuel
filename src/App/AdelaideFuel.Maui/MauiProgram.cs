@@ -10,7 +10,6 @@ using BetterMaps.Maui.Handlers;
 using Cats.Maui.AdMob;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Handlers;
-using Sharpnado.CollectionView;
 using ILogger = AdelaideFuel.Services.ILogger;
 using IMap = BetterMaps.Maui.IMap;
 
@@ -69,12 +68,15 @@ public static class MauiProgram
             {
                 handlers.AddSettingsViewHandler();
 #if IOS || MACCATALYST
-                MapHandler.Mapper.ModifyMapping(nameof(IMap.ShowUserLocationButton), (h, e, _) => MapCustomHandler.MapShowUserLocationButton(h, e));
+                MapHandler.Mapper.ModifyMapping(nameof(IMap.ShowUserLocationButton),
+                    (h, e, _) => MapCustomHandler.MapShowUserLocationButton(h, e));
 
                 handlers.AddHandler(typeof(Border), typeof(BorderCustomHandler));
 
-                SearchBarHandler.Mapper.AppendToMapping(nameof(SearchBar.CancelButtonColor), (handler, _) => handler.PlatformView.SetShowsCancelButton(false, false));
-                SearchBarHandler.Mapper.AppendToMapping(nameof(SearchBar.CancelButtonColor), (handler, _) => handler.PlatformView.SearchBarStyle = UIKit.UISearchBarStyle.Minimal);
+                SearchBarHandler.Mapper.AppendToMapping(nameof(SearchBar.CancelButtonColor),
+                    (handler, _) => handler.PlatformView.SetShowsCancelButton(false, false));
+                SearchBarHandler.Mapper.AppendToMapping(nameof(SearchBar.CancelButtonColor),
+                    (handler, _) => handler.PlatformView.SearchBarStyle = UIKit.UISearchBarStyle.Minimal);
 #elif ANDROID
                 MapHandler.Mapper.AppendToMapping(nameof(IMap.ShowUserLocationButton), (handler, view) => MapCustomHandler.MapOnMapLoaded(handler, view, null));
                 MapHandler.CommandMapper.AppendToMapping(nameof(Android.Gms.Maps.GoogleMap.IOnMapLoadedCallback.OnMapLoaded), MapCustomHandler.MapOnMapLoaded);
@@ -93,12 +95,13 @@ public static class MauiProgram
                 services.AddService<IFileAsyncImageSource>(svcs =>
                 {
                     var provider = svcs.GetService<IImageSourceServiceProvider>();
-                    var fileImageSourceService = provider.GetImageSourceService(typeof(IFileImageSource)) as IImageSourceService<IFileImageSource>;
+                    var fileImageSourceService =
+                        provider.GetImageSourceService(typeof(IFileImageSource)) as
+                            IImageSourceService<IFileImageSource>;
                     var logger = svcs.GetService<ILogger<FileAsyncImageSourceService>>();
                     return new FileAsyncImageSourceService(fileImageSourceService, logger);
                 });
-            })
-            .UseSharpnadoCollectionView(false);
+            });
 
 
 #if DEBUG

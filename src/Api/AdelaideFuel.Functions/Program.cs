@@ -24,12 +24,15 @@ var host = new HostBuilder()
     .ConfigureFunctionsWebApplication()
     .ConfigureServices(services =>
     {
-        services.AddOpenTelemetry()
-            .UseFunctionsWorkerDefaults()
-            .UseAzureMonitorExporter(options =>
-            {
-                options.EnableLiveMetrics = false;
-            });
+        if (!string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("APPLICATIONINSIGHTS_CONNECTION_STRING")))
+        {
+            services.AddOpenTelemetry()
+                .UseFunctionsWorkerDefaults()
+                .UseAzureMonitorExporter(options =>
+                {
+                    options.EnableLiveMetrics = false;
+                });
+        }
 
         services.Configure<JsonOptions>(options =>
         {
