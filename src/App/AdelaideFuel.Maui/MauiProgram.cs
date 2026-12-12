@@ -68,6 +68,9 @@ public static class MauiProgram
             {
                 handlers.AddSettingsViewHandler();
 #if IOS || MACCATALYST
+                // Workaround: https://github.com/dotnet/maui/issues/41716
+                handlers.AddHandler<NavigationPage, Microsoft.Maui.Controls.Handlers.Compatibility.NavigationRenderer>();
+
                 MapHandler.Mapper.ModifyMapping(nameof(IMap.ShowUserLocationButton),
                     (h, e, _) => MapCustomHandler.MapShowUserLocationButton(h, e));
 
